@@ -55,6 +55,10 @@ void WHInterface::init( const OM::Parameters& parameters, const scnXml::Scenario
         mon::isUsedM(mon::MHR_PATENT_GENOTYPE) ||
         mon::isUsedM(mon::MHF_LOG_DENSITY_GENOTYPE);
     
+    if( parameters.has( Parameter::PEV_IMMUNITY_CREDIT ) &&
+            !util::ModelOptions::option( util::MORE_IMMUNE_AFTER_PEV ) )
+        throw util::xml_scenario_error( "parameter 39 (PEV immunity credit) requires model option MORE_IMMUNE_AFTER_PEV" );
+    
     if( util::ModelOptions::option( util::VIVAX_SIMPLE_MODEL ) ){
         opt_vivax_simple = true;
         WHVivax::init( parameters, scenario.getModel() );

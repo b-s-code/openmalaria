@@ -121,8 +121,9 @@ void DescriptiveWithinHostModel::update(Host::Human &human, LocalRng& rng, int &
 
     // When MORE_IMMUNE_AFTER_PEV is enabled, the PEV effect is applied here
     // (rather than in the infection-incidence model) and m_cumulative_h is
-    // incremented using the number of infections before the PEV effect, so
-    // that PEV-vaccinated hosts acquire more blood stage immunity.
+    // also credited with infections blocked by PEV, weighted by parameter 39
+    // (1 = all, 0 = none), so that PEV-vaccinated hosts acquire more blood
+    // stage immunity.
     // Intent: infection counts must match stock PEV in distribution; the only
     // intended difference is that m_cumulative_h is credited with infections
     // from before PEV. (VACCINE_GENOTYPE is rejected with this option.)
@@ -237,7 +238,7 @@ void DescriptiveWithinHostModel::update(Host::Human &human, LocalRng& rng, int &
     // this time-step and cumulative_Y only includes past densities.
     if(opt_more_immune_after_pev)
     {
-        m_cumulative_h += nNewInfsBeforePEV_i + nNewInfsBeforePEV_l;
+        m_cumulative_h += pevImmunityCredit(nNewInfs_i + nNewInfs_l, nNewInfsBeforePEV_i + nNewInfsBeforePEV_l);
     }
     else
     {

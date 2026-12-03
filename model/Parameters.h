@@ -106,6 +106,8 @@ enum class Parameter {
 
     /// EventScheduler: exp(-CFR_NEG_LOG_ALPHA) is the proportion of deaths occuring on the first day
     CFR_NEG_LOG_ALPHA,
+    /// Weight in [0,1] on m_cumulative_h credit for infections blocked by PEV (MORE_IMMUNE_AFTER_PEV)
+    PEV_IMMUNITY_CREDIT,
 };
 
 /*
@@ -200,6 +202,11 @@ public:
         }
 
         return nameToValueMap.at(name).value();
+    }
+
+    /** True if a value was set for this parameter (explicitly or by a named model). */
+    bool has( Parameter name )const{
+        return nameToValueMap.at(name).has_value();
     }
 
 private:
@@ -369,7 +376,8 @@ private:
         { 35, Parameter::SD_LOCAL_MAX_DENSITY },
         { 36, Parameter::MEAN_DIFF_POS_DAYS },
         { 37, Parameter::SD_DIFF_POS_DAYS },
-        { 38, Parameter::CFR_NEG_LOG_ALPHA }
+        { 38, Parameter::CFR_NEG_LOG_ALPHA },
+        { 39, Parameter::PEV_IMMUNITY_CREDIT }
     };
 
     /*

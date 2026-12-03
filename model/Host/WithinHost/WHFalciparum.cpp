@@ -71,6 +71,9 @@ static double invCumulativeYstar;
 /// Critical value for immunity trigger (cumulative inoculations)
 static double invCumulativeHstar;
 
+/// Weight on m_cumulative_h credit for infections blocked by PEV (MORE_IMMUNE_AFTER_PEV only)
+static double pevCreditWeight;
+
 /// Maternal protection at birth
 static double alpha_m;
 
@@ -85,6 +88,12 @@ int WHFalciparum::y_lag_len = 0;
 
 // -----  static functions  -----
 
+double WHFalciparum::pevImmunityCredit(int nAfterPEV, int nBeforePEV) {
+    // Fractional credit, in double: exact at weight 1 (== nBeforePEV, today's ON)
+    // and at weight 0 (== nAfterPEV, as OFF). No RNG, so infection counts are unaffected.
+    return nAfterPEV + pevCreditWeight * (nBeforePEV - nAfterPEV);
+}
+
 void WHFalciparum::init( const OM::Parameters& parameters, const scnXml::Model& model ) {
     sigma_i=sqrt(parameters[Parameter::SIGMA_I_SQ]);
     immPenalty_22=1-exp(parameters[Parameter::IMMUNITY_PENALTY]);
@@ -96,6 +105,13 @@ void WHFalciparum::init( const OM::Parameters& parameters, const scnXml::Model& 
     invCumulativeHstar = 1.0 / parameters[Parameter::CUMULATIVE_H_STAR];
     alpha_m = 1.0 - exp(-parameters[Parameter::NEG_LOG_ONE_MINUS_ALPHA_M]);
     decayM = parameters[Parameter::DECAY_M];
+    
+    if( util::ModelOptions::option( util::MORE_IMMUNE_AFTER_PEV ) ){
+        // operator[] throws if parameter 39 is missing: it is required with this option.
+        pevCreditWeight = parameters[Parameter::PEV_IMMUNITY_CREDIT];
+        if( !(pevCreditWeight >= 0.0 && pevCreditWeight <= 1.0) )
+            throw util::xml_scenario_error( "parameter 39 (PEV immunity credit) must be in [0, 1]" );
+    }
     
     y_lag_len = sim::inSteps(sim::fromDays(20)) + 1;
     

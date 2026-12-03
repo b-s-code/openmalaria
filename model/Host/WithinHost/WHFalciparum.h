@@ -93,6 +93,11 @@ protected:
      * Applies decay of immunity against asexual blood stages, if present. */
     void updateImmuneStatus();
 
+    /** m_cumulative_h credit for new infections under MORE_IMMUNE_AFTER_PEV:
+     * those after PEV count fully, those blocked by PEV count with weight
+     * PEV_IMMUNITY_CREDIT (parameter 39). */
+    static double pevImmunityCredit(int nAfterPEV, int nBeforePEV);
+
     /** @returns A multiplier describing the proportion of parasites surviving
      * immunity effects this time step.
      * 

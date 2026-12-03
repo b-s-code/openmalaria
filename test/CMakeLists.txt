@@ -52,6 +52,7 @@ set (OM_BOXTEST_NAMES
   PEV
   PEVMoreImmune
   PEVMoreImmuneDescriptive
+  PEVMoreImmuneHalf
   BSV
   TBV
   DecisionTree5DayDielmo

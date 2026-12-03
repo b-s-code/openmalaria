@@ -100,8 +100,6 @@
         </PEV>
       </component>
       <deployment>
-        <component id="TBV"/>
-        <component id="BSV"/>
         <component id="PEV"/>
         <continuous>
           <deploy coverage="1" targetAgeYrs="0.0833" vaccMaxCumDoses="1" vaccMinPrevDoses="0"/>
@@ -596,6 +594,7 @@
       <parameter name="        Ystar0  " number="28" value="328.056605"/>
       <parameter name="        Idete multiplier        " number="29" value="2.78614"/>
       <parameter name="        critical age for comorbidity    " number="30" value="0.115906"/>
+      <parameter name="PEV immunity credit" number="39" value="1.0"/>
     </parameters>
   </model>
 </om:scenario>
