@@ -82,6 +82,8 @@ namespace OM { namespace util {
         codeMap["HEALTH_SYSTEM_MEMORY_FIX"] = HEALTH_SYSTEM_MEMORY_FIX;
         codeMap["USE_EXACT_NV0_SOLVER"] = USE_EXACT_NV0_SOLVER;
         codeMap["EXTRA_INFECTION_OUTPUT"] = EXTRA_INFECTION_OUTPUT;
+        codeMap["VAX_EFFICACY_VS_CUMULATIVE_INFS"] = VAX_EFFICACY_VS_CUMULATIVE_INFS;
+        codeMap["VAX_EFFICACY_VS_CUMULATIVE_DENSITY"] = VAX_EFFICACY_VS_CUMULATIVE_DENSITY;
 	}
 	
 	OptionCodes operator[] (const string s) {
@@ -270,6 +272,14 @@ namespace OM { namespace util {
             .set( MUELLER_PRESENTATION_MODEL )
             .set( VIVAX_SIMPLE_MODEL )
             .set( PREDETERMINED_EPISODES );
+
+
+        // Note: VAX_EFFICACY_VS_CUMULATIVE_INFS and
+        // VAX_EFFICACY_VS_CUMULATIVE_DENSITY are intentionally NOT marked
+        // incompatible. Both may be enabled together so that different vaccine
+        // descriptions can use different variants. What is prohibited is a
+        // single vaccine description using both at once (i.e. both coefficients
+        // non-zero); that per-description rule is enforced in XMLChecker.
 
 	for(size_t i = 0; i < NUM_OPTIONS; ++i) {
 	    if (options [i] && (options & incompatibilities[i]).any()) {

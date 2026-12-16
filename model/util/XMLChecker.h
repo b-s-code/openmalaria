@@ -55,6 +55,7 @@ namespace OM
             void PerformPostValidationChecks(const scnXml::Scenario& scenario)
             {
                 CheckModelOptionsAndParams(scenario);
+                CheckVaxEfficacyVsCumulativeExposure(scenario);
             }
         private:
 
@@ -72,6 +73,120 @@ namespace OM
                 {
                     throw util::xml_scenario_error(
                         "If a model name is not specified then both <ModelOptions> and <parameters> must be specified");
+                }
+            }
+
+            /*
+            * If a vaccine-efficacy-vs-cumulative-exposure model option is enabled in the
+            * XML, then every vaccine description (PEV / BSV / TBV) must specify the optional
+            * coefficient attribute corresponding to that option:
+            *   - VAX_EFFICACY_VS_CUMULATIVE_INFS    requires cumulativeInfsCoeff
+            *   - VAX_EFFICACY_VS_CUMULATIVE_DENSITY requires cumulativeDensityCoeff
+            * Throw otherwise.
+            *
+            * Both options may be enabled together in a single scenario, allowing
+            * different vaccine descriptions to use different variants. When both are
+            * enabled, each vaccine description need only specify at least one of the two
+            * coefficients; an absent coefficient is treated as zero (a no-op, exp(0)=1).
+            * However, a single vaccine description may not use both variants at once: it
+            * is an error for both cumulativeInfsCoeff and cumulativeDensityCoeff to be
+            * present and non-zero on the same description. Setting one coefficient to
+            * zero (or omitting it) is how a description selects which single variant it
+            * uses (or opts out of the feature entirely).
+            */
+            void CheckVaxEfficacyVsCumulativeExposure(const scnXml::Scenario& scenario)
+            {
+                const bool needInfs = IsModelOptionEnabled(scenario, "VAX_EFFICACY_VS_CUMULATIVE_INFS");
+                const bool needDensity = IsModelOptionEnabled(scenario, "VAX_EFFICACY_VS_CUMULATIVE_DENSITY");
+                if (!needInfs && !needDensity)
+                    return;
+
+                if (!scenario.getInterventions().getHuman().present())
+                    return;
+
+                const scnXml::HumanInterventions& human = scenario.getInterventions().getHuman().get();
+                for (auto it = human.getComponent().begin(), end = human.getComponent().end(); it != end; ++it)
+                {
+                    const scnXml::HumanInterventionComponent& component = *it;
+                    if (component.getPEV().present())
+                        RequireCoeffs(component.getPEV().get(), "PEV", component.getId(), needInfs, needDensity);
+                    if (component.getBSV().present())
+                        RequireCoeffs(component.getBSV().get(), "BSV", component.getId(), needInfs, needDensity);
+                    if (component.getTBV().present())
+                        RequireCoeffs(component.getTBV().get(), "TBV", component.getId(), needInfs, needDensity);
+                }
+            }
+
+            /*
+            * Returns true if the named option appears in the scenario's <ModelOptions>
+            * with an explicit or defaulted value of true. Returns false if the option
+            * is absent or explicitly disabled.
+            */
+            bool IsModelOptionEnabled(const scnXml::Scenario& scenario, const std::string& optionName)
+            {
+                if (!scenario.getModel().getModelOptions().present())
+                    return false;
+
+                const scnXml::OptionSet::OptionSequence& optSeq =
+                    scenario.getModel().getModelOptions().get().getOption();
+                for (auto it = optSeq.begin(); it != optSeq.end(); ++it)
+                {
+                    if (it->getName() == optionName)
+                        return it->getValue();
+                }
+                return false;
+            }
+
+            void RequireCoeffs(const scnXml::VaccineDescription& vd,
+                               const std::string& vaccineType,
+                               const std::string& componentId,
+                               bool needInfs,
+                               bool needDensity)
+            {
+                const bool infsPresent = vd.getCumulativeInfsCoeff().present();
+                const bool densityPresent = vd.getCumulativeDensityCoeff().present();
+
+                if (needInfs && needDensity)
+                {
+                    // Both options enabled: at least one coefficient must be given; the
+                    // other is assumed zero (a no-op).
+                    if (!infsPresent && !densityPresent)
+                    {
+                        throw util::xml_scenario_error(
+                            "Vaccine component \"" + componentId + "\" (" + vaccineType +
+                            "): at least one of cumulativeInfsCoeff / cumulativeDensityCoeff "
+                            "is required when both the VAX_EFFICACY_VS_CUMULATIVE_INFS and "
+                            "VAX_EFFICACY_VS_CUMULATIVE_DENSITY model options are enabled");
+                    }
+                }
+                else if (needInfs && !infsPresent)
+                {
+                    throw util::xml_scenario_error(
+                        "Vaccine component \"" + componentId + "\" (" + vaccineType +
+                        "): cumulativeInfsCoeff attribute is required when the "
+                        "VAX_EFFICACY_VS_CUMULATIVE_INFS model option is enabled");
+                }
+                else if (needDensity && !densityPresent)
+                {
+                    throw util::xml_scenario_error(
+                        "Vaccine component \"" + componentId + "\" (" + vaccineType +
+                        "): cumulativeDensityCoeff attribute is required when the "
+                        "VAX_EFFICACY_VS_CUMULATIVE_DENSITY model option is enabled");
+                }
+
+                // A single vaccine description may use at most one variant: reject the
+                // combined form where both coefficients are present and non-zero. This
+                // can only arise when both options are enabled.
+                if (needInfs && needDensity &&
+                    infsPresent && vd.getCumulativeInfsCoeff().get() != 0.0 &&
+                    densityPresent && vd.getCumulativeDensityCoeff().get() != 0.0)
+                {
+                    throw util::xml_scenario_error(
+                        "Vaccine component \"" + componentId + "\" (" + vaccineType +
+                        "): a single vaccine description may not use both the "
+                        "VAX_EFFICACY_VS_CUMULATIVE_INFS and VAX_EFFICACY_VS_CUMULATIVE_DENSITY "
+                        "variants at once; at most one of cumulativeInfsCoeff / "
+                        "cumulativeDensityCoeff may be non-zero. Set the unused coefficient to 0");
                 }
             }
         };
