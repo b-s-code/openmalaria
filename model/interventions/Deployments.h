@@ -265,7 +265,7 @@ public:
                         if(Transmission::PerHostAnophParams::numSpecies() > 1)
                             throw std::runtime_error("only supports one mosquito species");
 
-                        const double ux = Transmission::PerHostAnophParams::get(0).entoAvailability->cdf(human.perHostTransmission.anophEntoAvailabilityRaw[0]);
+                        const double ux = human.perHostTransmission.entoAvailabilityQuantile(0);
                         if(ux < 1)
                         {
                             double xx = gsl_cdf_ugaussian_Pinv(ux);                      // Unit interval to Normal

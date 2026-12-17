@@ -319,7 +319,12 @@ public:
         return entoAvailabilityHetVecItv(species) * probMosqBiting(species);
     }
     //@}
-    
+
+    /** CDF of this host's sampled availability within its species distribution. */
+    inline double entoAvailabilityQuantile (size_t species) const{
+        return PerHostAnophParams::get(species).entoAvailability->cdf(anophEntoAvailabilityRaw[species]);
+    }
+
     ///@brief Miscellaneous
     //@{
     /** Get the age at which individuals are considered adults (i.e. where
@@ -355,9 +360,6 @@ public:
     // entoAvailability param stored in HostMosquitoInteraction.
     double relativeAvailabilityHet;
 
-    /** Species availability rate of human to mosquitoes */
-    vector<double> anophEntoAvailabilityRaw;
-
     /** Species availability rate of human to mosquitoes, including heterogeneity factor
      * and base rate, but excluding age and intervention factors. */
     vector<double> anophEntoAvailability;
@@ -380,6 +382,9 @@ public:
 private:
     void checkpointIntervs( ostream& stream );
     void checkpointIntervs( istream& stream );
+
+    // Species availability rate of human to mosquitoes, as sampled (unscaled).
+    vector<double> anophEntoAvailabilityRaw;
 
     vector<unique_ptr<PerHostInterventionData>> activeComponents;
     
